@@ -31,7 +31,7 @@ async function cloudflare(data: string, mimeType: string) {
     ? "@cf/openai/whisper-large-v3-turbo"
     : "@cf/meta/llama-4-scout-17b-16e-instruct";
   const input = audio
-    ? { audio: data }
+    ? { audio: data, language: "en", vad_filter: true }
     : {
         max_tokens: 2000,
         messages: [{
