@@ -7,7 +7,9 @@
     "start": "next start"
   },
   "dependencies": {
+    "@google/genai": "^2",
     "dexie": "^4",
+    "dexie-react-hooks": "^4",
     "next": "^16",
     "react": "^19",
     "react-dom": "^19"
