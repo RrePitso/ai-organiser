@@ -24,20 +24,27 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
+  const [source, setSource] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const notes = useLiveQuery(() => db.notes.orderBy("createdAt").reverse().toArray());
 
   async function transcribe(file: File, from: Note["kind"]) {
     setBusy(true);
     setError("");
+    setSource("");
     try {
       const body = new FormData();
       body.append("file", file);
-      const res = await fetch("/api/transcribe", { method: "POST", body });
+      const res = await fetch("/api/transcribe", {
+        method: "POST",
+        body,
+        signal: AbortSignal.timeout(60_000),
+      });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
       setText((t) => (t ? t + "\n" : "") + json.text);
       setKind(from);
+      setSource(json.provider);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -89,6 +96,7 @@ export default function Home() {
     });
     setText("");
     setKind("text");
+    setSource("");
     setNoteDate(today());
   }
 
@@ -114,6 +122,7 @@ export default function Home() {
         Note date <input type="date" value={noteDate} onChange={(e) => setNoteDate(e.target.value)} />
       </label>
       {busy && <p>Transcribing…</p>}
+      {source && <p><small>Transcribed by {source}. Check it before saving.</small></p>}
       {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <button onClick={save} disabled={busy || recording || !text.trim() || !noteDate}>
         Save note
