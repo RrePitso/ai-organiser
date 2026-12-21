@@ -1,0 +1,22 @@
+# AI mistakes log
+
+## 1. No time limit on transcription (21/12/2026)
+- **What went wrong:** The AI's first code had no time limit on the request.
+- **How I noticed:** After my first image upload it showed "Transcribing…" for over a minute, then "Gemini request failed. Try again in a minute."
+- **Fix:** Added time limits, clearer error messages and a Cloudflare fallback.
+
+## 2. Poor progress feedback (21/12/2026)
+- **What went wrong:** The progress message was away from the record button.
+- **How I noticed:** After recording, the buttons greyed out and I couldn't tell what was happening.
+- **Fix:** Added a status message and seconds counter under the button.
+
+## 3. Crossed-out text read as normal text (21/12/2026)
+- **What went wrong:** A crossed-out phone number was transcribed as a valid number.
+- **How I noticed:** Comparing the transcript with the image.
+- **Fix:** Told the model to mark crossed-out text, and I review every transcript before saving.
+
+## 4. Page crashed during server rendering (21/12/2026)
+- **What went wrong:** The AI's page was rendered on the server even though its data lives only in the browser, and StackBlitz's dev server returned a 500 error.
+- **How I noticed:** After adding the agent code, the preview failed and the terminal showed "Cannot read properties of undefined (reading 'on')".
+- **Fix:** Rendered the app in the browser only, using a dynamic import with `ssr: false`. The exact cause of the error wasn't confirmed.
+
