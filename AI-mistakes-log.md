@@ -20,3 +20,13 @@
 - **How I noticed:** After adding the agent code, the preview failed and the terminal showed "Cannot read properties of undefined (reading 'on')".
 - **Fix:** Rendered the app in the browser only, using a dynamic import with `ssr: false`. The exact cause of the error wasn't confirmed.
 
+## 5. Fallback voice transcription was unusable (21/12/2026)
+- **What went wrong:** Cloudflare Whisper returned text that barely matched what I said.
+- **How I noticed:** Reading the transcript before saving, then typing the note myself.
+- **Fix:** Added language and silence-filter settings (still to be tested).
+
+## 6. Duplicate task and vague date (21/12/2026)
+- **What went wrong:** The agent added the same task twice and treated "the 3rd or so" as a firm date.
+- **How I noticed:** Checking the task list under my voice note.
+- **Fix:** Added a duplicate check in code and a rule to ask about vague dates (still to be tested).
+
