@@ -70,8 +70,10 @@ async function runTool(name: string, a: Args, note: Note, ask: Ask) {
   if (name === "add_task" || name === "update_task") {
     const error = checkClaims(note, a);
     if (error) return { error };
-    const before = name === "update_task" ? await db.tasks.get(a.id) : undefined;
+    let before = name === "update_task" ? await db.tasks.get(a.id) : undefined;
     if (name === "update_task" && !before) return { error: "No such task" };
+    if (name === "add_task")
+      before = await db.tasks.filter((t) => clean(t.title) === clean(a.title || "")).first();
     return write(note, a, before);
   }
   return { error: "Unknown tool" };
