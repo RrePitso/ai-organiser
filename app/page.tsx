@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type Note } from "../lib/db";
 
@@ -23,10 +23,19 @@ export default function Home() {
   const [noteDate, setNoteDate] = useState(today);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const [source, setSource] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const notes = useLiveQuery(() => db.notes.orderBy("createdAt").reverse().toArray());
+
+  // Count seconds while recording or transcribing
+  useEffect(() => {
+    setSeconds(0);
+    if (!busy && !recording) return;
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [busy, recording]);
 
   async function transcribe(file: File, from: Note["kind"]) {
     setBusy(true);
@@ -58,6 +67,7 @@ export default function Home() {
       setRecording(false);
       return;
     }
+    setError("");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
@@ -110,20 +120,23 @@ export default function Home() {
         placeholder="Type a note, record, or add a photo. Check it before saving."
       />
       <button onClick={toggleRecording} disabled={busy}>
-        {recording ? "Stop recording" : "Record voice note"}
+        {busy ? `Transcribing… ${seconds}s` : recording ? `Stop recording (${seconds}s)` : "Record voice note"}
       </button>
+      <div role="status">
+        {recording && "🔴 Recording. Tap the button to stop."}
+        {busy && (seconds < 10 ? "⏳ Sending to the AI…" : "⏳ Still working, this can take up to a minute.")}
+        {!busy && source && `✅ Transcribed by ${source}. Check it before saving.`}
+      </div>
+      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <label>
-        Take photo <input type="file" accept="image/*" capture="environment" onChange={onPhoto} disabled={busy} />
+        Take photo <input type="file" accept="image/*" capture="environment" onChange={onPhoto} disabled={busy || recording} />
       </label>
       <label>
-        Choose photo <input type="file" accept="image/*" onChange={onPhoto} disabled={busy} />
+        Choose photo <input type="file" accept="image/*" onChange={onPhoto} disabled={busy || recording} />
       </label>
       <label>
         Note date <input type="date" value={noteDate} onChange={(e) => setNoteDate(e.target.value)} />
       </label>
-      {busy && <p>Transcribing…</p>}
-      {source && <p><small>Transcribed by {source}. Check it before saving.</small></p>}
-      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       <button onClick={save} disabled={busy || recording || !text.trim() || !noteDate}>
         Save note
       </button>
