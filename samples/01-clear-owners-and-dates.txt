@@ -1,0 +1,9 @@
+Sprint planning - 8 Dec
+
+Attendees: Naledi, Pieter, Zanele, Tebogo
+
+Naledi will finish the login page by 15 Dec.
+Pieter to review Naledi's pull request tomorrow.
+Zanele: send the test report to the client by Friday.
+[x] Tebogo: book the demo room
+URGENT: Pieter must fix the payment bug by 18 Dec!
