@@ -35,3 +35,8 @@
 - **How I noticed:** The Agent steps panel showed no update_task call, and the summary gave 2026-12-22 instead of 2026-10-14.
 - **Fix:** Moved reference-date detection into code and added a rule to update existing tasks (still to be tested).
 
+## 8. Agent asked about dates the note never mentioned (22/12/2026)
+- **What went wrong:** The agent asked when "send the agenda" was due, though the note said nothing about timing.
+- **How I noticed:** An unexpected question box appeared while testing the team meeting note.
+- **Fix:** Changed the rule so it asks about dates only when the note hints at vague timing (still to be tested).
+
