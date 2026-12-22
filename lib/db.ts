@@ -7,6 +7,7 @@ export type Note = {
   noteDate: string;  // YYYY-MM-DD, anchor for "tomorrow", "Friday"
   createdAt: number;
   summary?: string;
+  trace?: string[];
 };
 
 export type Source = "claimed" | "confirmed"; // by agent / by you

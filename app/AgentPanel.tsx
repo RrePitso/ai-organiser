@@ -54,11 +54,18 @@ export default function AgentPanel({ note }: { note: Note }) {
             {t.done ? "✅ " : ""}{t.priority === "high" ? "⭐ " : ""}{t.title}
             <br />
             <small>
-              Owner: {t.owner ? `${t.owner.name} (${t.owner.source})` : "none"} · Due: {t.due ? `${t.due.date} (${t.due.source})` : "none"}
+              Owner: {t.owner ? `${t.owner.name} (${t.owner.source})` : t.nobodyYet ? "nobody yet" : "none"} · Due:{" "}
+              {t.due ? `${t.due.date} (${t.due.source})` : "none"}
             </small>
           </li>
         ))}
       </ul>
+      {!!note.trace?.length && (
+        <details>
+          <summary>Agent steps ({note.trace.length})</summary>
+          <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{note.trace.join("\n")}</pre>
+        </details>
+      )}
     </div>
   );
 }

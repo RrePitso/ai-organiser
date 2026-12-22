@@ -6,18 +6,20 @@ export type Ask = (q: Question) => Promise<string>; // "" means nobody / no date
 type Args = Record<string, any>;
 
 const clean = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+// ignores punctuation and case, so "Sipho: follow up" matches "sipho follow up"
+const loose = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim();
 const inNote = (note: Note, evidence?: string) =>
-  !!evidence && clean(note.text).includes(clean(evidence));
+  !!evidence && loose(note.text).includes(loose(evidence));
 
 function checkClaims(note: Note, a: Args) {
   if (a.owner) {
-    const ev = clean(a.ownerEvidence || "");
-    const named = a.owner === "Me" ? /\b(i|i'll|i'm|me|my)\b/.test(ev) : ev.includes(clean(a.owner));
+    const ev = loose(a.ownerEvidence || "");
+    const named = a.owner === "Me" ? /\b(i|we|me|my)\b/.test(ev) : ev.includes(loose(a.owner));
     if (!inNote(note, a.ownerEvidence) || !named)
-      return "Owner rejected: evidence does not show this owner. Leave it empty and ask_user.";
+      return "Owner rejected: ownerEvidence must be copied exactly from the note and show who owns it. Retry with the exact text, or leave the owner empty and ask_user.";
   }
   if (a.due && (!/^\d{4}-\d{2}-\d{2}$/.test(a.due) || !inNote(note, a.dueEvidence)))
-    return "Due date rejected: bad format or evidence not in note.";
+    return "Due date rejected: use YYYY-MM-DD and copy dueEvidence exactly from the note.";
 }
 
 async function write(note: Note, a: Args, before?: Task) {
@@ -84,24 +86,30 @@ export async function runAgent(note: Note, ask: Ask) {
   const contents: any[] = [
     { role: "user", parts: [{ text: `Note date: ${day} ${note.noteDate}\n<note>\n${note.text}\n</note>` }] },
   ];
+  const trace: string[] = [];
 
-  for (let turn = 0; turn < 12; turn++) {
-    const res = await fetch("/api/agent", { method: "POST", body: JSON.stringify({ contents }) });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error);
-    contents.push(json.content);
+  try {
+    for (let turn = 0; turn < 12; turn++) {
+      const res = await fetch("/api/agent", { method: "POST", body: JSON.stringify({ contents }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      contents.push(json.content);
 
-    if (!json.calls.length) {
-      const summary = (json.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
-      await db.notes.update(note.id, { summary });
-      return;
+      if (!json.calls.length) {
+        const summary = (json.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+        await db.notes.update(note.id, { summary });
+        return;
+      }
+      const parts = [];
+      for (const c of json.calls) {
+        const response = await runTool(c.name, c.args ?? {}, note, ask);
+        trace.push(`${c.name}(${JSON.stringify(c.args ?? {}).slice(0, 300)}) → ${JSON.stringify(response).slice(0, 200)}`);
+        parts.push({ functionResponse: { id: c.id, name: c.name, response } });
+      }
+      contents.push({ role: "user", parts });
     }
-    const parts = [];
-    for (const c of json.calls) {
-      const response = await runTool(c.name, c.args ?? {}, note, ask);
-      parts.push({ functionResponse: { id: c.id, name: c.name, response } });
-    }
-    contents.push({ role: "user", parts });
+    throw new Error("Agent took too many steps");
+  } finally {
+    await db.notes.update(note.id, { trace });
   }
-  throw new Error("Agent took too many steps");
 }
