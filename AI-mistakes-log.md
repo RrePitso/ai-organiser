@@ -30,3 +30,8 @@
 - **How I noticed:** Checking the task list under my voice note.
 - **Fix:** Added a duplicate check in code and a rule to ask about vague dates (still to be tested).
 
+## 7. Inconsistent reference date and ignored existing tasks (22/12/2026)
+- **What went wrong:** On re-runs the agent used a different reference date each time, and left Sipho's owner empty on an existing task.
+- **How I noticed:** The Agent steps panel showed no update_task call, and the summary gave 2026-12-22 instead of 2026-10-14.
+- **Fix:** Moved reference-date detection into code and added a rule to update existing tasks (still to be tested).
+

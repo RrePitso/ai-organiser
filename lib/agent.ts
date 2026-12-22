@@ -11,6 +11,24 @@ const loose = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g,
 const inNote = (note: Note, evidence?: string) =>
   !!evidence && loose(note.text).includes(loose(evidence));
 
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+
+// The date written in the note's first lines wins, otherwise the day it was saved
+function referenceDate(note: Note) {
+  const head = note.text.toLowerCase().split("\n").slice(0, 3).join(" ");
+  const dayFirst = head.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS})[a-z]*`));
+  const monthFirst = head.match(new RegExp(`\\b(${MONTHS})[a-z]*\\.?\\s+(\\d{1,2})\\b`));
+  const day = dayFirst ? dayFirst[1] : monthFirst?.[2];
+  const month = dayFirst ? dayFirst[2] : monthFirst?.[1];
+  if (day && month) {
+    const mm = String(MONTHS.split("|").indexOf(month) + 1).padStart(2, "0");
+    const iso = `${note.noteDate.slice(0, 4)}-${mm}-${day.padStart(2, "0")}`;
+    if (!isNaN(+new Date(iso + "T12:00")) && new Date(iso + "T12:00").getDate() === +day)
+      return { iso, from: "the note's heading" };
+  }
+  return { iso: note.noteDate, from: "the day it was saved" };
+}
+
 function checkClaims(note: Note, a: Args) {
   if (a.owner) {
     const ev = loose(a.ownerEvidence || "");
@@ -82,11 +100,17 @@ async function runTool(name: string, a: Args, note: Note, ask: Ask) {
 }
 
 export async function runAgent(note: Note, ask: Ask) {
-  const day = new Date(note.noteDate + "T12:00").toLocaleDateString("en-GB", { weekday: "long" });
+  const ref = referenceDate(note);
+  const day = new Date(ref.iso + "T12:00").toLocaleDateString("en-GB", { weekday: "long" });
   const contents: any[] = [
-    { role: "user", parts: [{ text: `Note date: ${day} ${note.noteDate}\n<note>\n${note.text}\n</note>` }] },
+    {
+      role: "user",
+      parts: [{
+        text: `Reference date: ${day} ${ref.iso} (taken from ${ref.from}). Saved on: ${note.noteDate}\n<note>\n${note.text}\n</note>`,
+      }],
+    },
   ];
-  const trace: string[] = [];
+  const trace: string[] = [`reference date ${ref.iso} from ${ref.from}`];
 
   try {
     for (let turn = 0; turn < 12; turn++) {
