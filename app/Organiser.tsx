@@ -153,7 +153,7 @@ export default function Home() {
   ];
 
   return (
-    <main style={{ maxWidth: 900, margin: "auto", display: "grid", gap: 12 }}>
+    <main style={{ maxWidth: 900, margin: "auto", display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)"  }}>
       <h1>AI Organiser</h1>
       <nav style={{ display: "flex", gap: 8 }}>
         {tabs.map(([key, label]) => (

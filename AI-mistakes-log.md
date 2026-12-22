@@ -40,3 +40,12 @@
 - **How I noticed:** An unexpected question box appeared while testing the team meeting note.
 - **Fix:** Changed the rule so it asks about dates only when the note hints at vague timing (still to be tested).
 
+## 9. Board layout hid the Inbox tab (22/12/2026)
+- **What went wrong:** The AI's board layout made the page wider than my phone screen, so the Inbox tab was off-screen.
+- **How I noticed:** Testing the Board tab on my phone, where only three of the four tabs were visible.
+- **Fix:** Constrained the page grid width so only the board scrolls sideways (still to be tested).
+
+## 10. Tasks from different notes were merged (22/12/2026)
+- **What went wrong:** A new note's "update the budget" overwrote the date of an older task with the same title.
+- **How I noticed:** The budget task's due date changed from 2026-10-16 to 2026-12-25 after organising a test note.
+- **Fix:** Not fixed. The Inbox's Undo restores the old version, and I listed it under what I would improve.
