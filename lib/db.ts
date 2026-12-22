@@ -20,6 +20,7 @@ export type Task = {
   due?: { date: string; source: Source; evidence?: string };
   priority: "low" | "normal" | "high";
   done: boolean;
+  doing?: boolean;
 };
 
 export type Answer = { id: string; question: string; answer: string };
