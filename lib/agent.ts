@@ -111,15 +111,36 @@ export async function runAgent(note: Note, ask: Ask) {
     },
   ];
   const trace: string[] = [`reference date ${ref.iso} from ${ref.from}`];
+  let nudged = false;
 
   try {
-    for (let turn = 0; turn < 12; turn++) {
+    for (let turn = 0; turn < 14; turn++) {
       const res = await fetch("/api/agent", { method: "POST", body: JSON.stringify({ contents }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
       contents.push(json.content);
 
       if (!json.calls.length) {
+        // Check pass: every open task from this note needs an owner, or a question to the user
+        const missing = await db.tasks
+          .filter((t) => t.noteIds.includes(note.id) && !t.owner && !t.nobodyYet && !t.done)
+          .toArray();
+        if (missing.length && !nudged) {
+          nudged = true;
+          trace.push(`check: ${missing.length} task(s) without owner, sent back to the agent`);
+          contents.push({
+            role: "user",
+            parts: [{
+              text:
+                `These tasks from this note still have no owner:\n` +
+                missing.map((t) => `- ${t.id}: ${t.title}`).join("\n") +
+                `\nFor each one: if the note clearly says who owns it, call update_task with owner and ` +
+                `ownerEvidence copied exactly from the note. Otherwise call ask_user with field "owner". ` +
+                `Do not guess. Then finish with your summary.`,
+            }],
+          });
+          continue;
+        }
         const summary = (json.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
         await db.notes.update(note.id, { summary });
         return;
