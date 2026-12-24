@@ -1,233 +1,133 @@
 # AI Organiser
 
-AI Organiser is a mobile-friendly Next.js app that turns loose notes, voice transcripts, and photos into reviewable tasks. It uses Gemini for transcription, note polishing, and task organisation, while keeping notes and tasks in browser IndexedDB storage.
+**Live app:** https://ai-organiser-three.vercel.app (installable on Android Chrome: menu → Install app)
 
-The app is deliberately review-first:
+I built this for The Innoverse's Junior Developer mini project. You give it messy notes (typed, a voice note, or a photo of handwriting) and it turns them into tasks. It only gives a task an owner or due date when the note says so, and it asks me when it is unsure.
 
-- Transcripts and photo text are shown to the user before saving.
-- The agent can ask for missing owners or vague dates.
-- Every agent action is queued for confirmation or undo.
-- Claimed owner and due-date information retains the source text and whether it was set by the agent or confirmed by a person.
+## What it does
 
-## Features
+- **Capture:** type a note, record a voice note, or add a photo. Gemini transcribes it and I check the text before saving.
+- **Organise:** an AI agent reads the note and adds or updates tasks, with owner, due date, priority and done status where the note gives them. It also writes a short summary.
+- **Ask, never guess:** if a task has no clear owner, or the timing is vague, it asks me: Me, someone else, or nobody yet. It remembers my answers.
+- **One place for everything:** **Today** (open tasks, most urgent first), **Board** (Needs an owner, Ready, Doing, Done) and **Inbox** (every agent action, to confirm or undo).
+- **Polish (optional):** proofreads a note without changing its meaning. I accept or reject the suggestion.
+- Every claimed owner or date shows the exact words it came from, labelled "claimed by agent" or "confirmed by you".
 
-### Capture
+## Try it
 
-- Write a text note.
-- Record a voice note through `MediaRecorder`.
-- Take or upload a photo.
-- Set the date associated with the note.
-- Use **Polish** to get a proofread suggestion without changing the original text.
-- Matching of the author's writing style is optional and can send the most recent three notes to Gemini as style examples.
+1. Open the live app.
+2. Paste a note from [`samples/`](samples/) into Capture, press Save note, then Organise.
+3. Compare the result with [`samples/EXPECTED.md`](samples/EXPECTED.md).
 
-### Organisation
+Notes and tasks stay in my browser (IndexedDB). When you press Organise, Polish or add a voice note or photo, the text or file is sent to the free tier of Gemini, which may use it to improve Google's products. Use non-sensitive text.
 
-- Extract one task per action line.
-- Identify owners, due dates, priorities, and completed items from the note.
-- Detect relative dates such as `tomorrow`, `Friday`, and `next week`.
-- Reuse a task with the same normalised title instead of creating an obvious duplicate.
-- Ask the user before guessing an owner or an unclear due date.
-- Show the agent's tool calls and responses for traceability.
+## Run it locally
 
-### Task views
-
-- **Today:** open tasks ranked by overdue status, due date, and priority.
-- **Board:** tasks grouped into needs-owner, ready, doing, and done columns.
-- **Inbox:** pending agent actions that can be confirmed or undone.
-- Tasks can be marked done, reopened, started, moved back, or deleted.
-
-### Storage and privacy
-
-- Notes, tasks, answers, and agent actions are stored in the browser using Dexie/IndexedDB.
-- Data is not currently synchronised across devices or backed up by the app.
-- Gemini and optional Cloudflare credentials are used only by server-side API routes.
-- The public API routes do not currently enforce authentication or rate limits.
-
-## Screenshots
-
-![AI Organiser capture and task review](screenshots/Screenshot%20(1).png)
-
-Additional interface captures are available in [`screenshots/`](screenshots/).
-
-## Tech stack
-
-- **Framework:** Next.js 16 App Router
-- **UI:** React 19
-- **Language:** TypeScript 5
-- **AI SDK:** `@google/genai`
-- **Browser database:** Dexie 4
-- **Voice/photo input:** Browser APIs and `MediaRecorder`
-- **Transcription fallback:** Cloudflare AI / Whisper and an image model
-
-## How it works
-
-```text
-Capture tab
-  -> text, voice transcription, or photo transcription
-  -> note saved in IndexedDB
-  -> "Organise" sends the note to the agent route
-
-Agent route
-  -> Gemini receives a tool-enabled system prompt
-  -> agent calls list/update/add task, search, or ask-user tools
-  -> browser runs each tool against IndexedDB
-  -> actions are queued as pending
-
-Inbox
-  -> user confirms or undoes each action
-```
-
-The browser-only data layer is required because IndexedDB is not available during server rendering. [`app/page.tsx`](app/page.tsx) dynamically loads the organiser UI with server-side rendering disabled.
-
-### Reference dates
-
-Relative-date handling is normalised in [`lib/agent.ts`](lib/agent.ts), rather than left entirely to the model:
-
-1. The date in the note's first three lines wins when it contains a day and month.
-2. Otherwise, the note's saved date is used as the reference date.
-3. Gemini receives the exact reference date and must use it consistently.
-4. Owner evidence and due-date evidence must be copied from the note.
-
-This keeps heading dates and relative words consistent between agent runs.
-
-### Evidence and confirmation
-
-Tasks distinguish:
-
-- **claimed** information inferred by the agent
-- **confirmed** information supplied or accepted by the user
-
-Owners and due dates keep optional evidence copied from the source note. The Inbox can confirm claimed values or restore a task to its previous state.
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 20.9 or later
-- npm
-- A Google Gemini API key
-- Optional: Cloudflare Account ID and API token for transcription fallback
-
-### Install
+You need Node.js 20.9 or later and a free Gemini API key.
 
 ```bash
 npm ci
 ```
-
-### Configure environment variables
 
 Create `.env.local` in the project root:
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
 
-# Optional; defaults to gemini-3.5-flash-lite
+# Optional, defaults to gemini-3.5-flash-lite
 GEMINI_MODEL=gemini-3.5-flash-lite
 
-# Optional transcription fallback
+# Optional fallback for transcription
 CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
 CLOUDFLARE_API_TOKEN=your_cloudflare_api_token
 ```
-
-`GEMINI_API_KEY` is required for organisation, polish, and Gemini transcription.
-
-Transcription tries Gemini first. If Gemini fails, it can try Cloudflare for audio or images when the two Cloudflare variables are set.
-
-### Run locally
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000. There are no secrets in this repository: `.env*` files are git-ignored and the live app's keys are Vercel environment variables.
 
-Browser microphone and camera access generally require localhost or HTTPS.
+## How it works
 
-### Build and start
-
-```bash
-npm run build
-npm start
+```text
+Capture -> note saved in IndexedDB
+Organise -> browser sends the note to /api/agent
+/api/agent -> Gemini chooses a tool (list_tasks, add_task, update_task, search_notes, ask_user)
+Browser -> checks the claim, runs the tool on IndexedDB, sends the result back
+Inbox -> I confirm or undo each action
 ```
 
-## Using the app
+The server keeps no state. It only asks Gemini what to do next, and my phone runs the tools on my own data. `ask_user` simply pauses the loop until I answer.
 
-1. Open **Capture**.
-2. Type a note, record a voice note, or take/upload a photo.
-3. Check and edit the transcribed text before saving.
-4. Set the note date, if it differs from today.
-5. Save the note.
-6. Press **Organise** on the note.
-7. Answer any owner or due-date prompts.
-8. Review extracted tasks in **Today** or **Board**.
-9. Open **Inbox** to confirm or undo agent actions.
+**Reference dates.** The code, not the model, decides what "tomorrow" and "Friday" mean. A date written in the note's first lines (for example "Sprint planning - 8 Dec") wins; otherwise the day the note was saved is used.
 
-## API routes
+**Evidence.** To claim an owner or due date, the agent must quote the words from the note. The code checks that the quote really is in the note and rejects the claim if not.
 
-| Route | Purpose |
-| --- | --- |
-| `POST /api/agent` | Runs Gemini with function declarations for task tools. Limits request bodies to 100 KB and uses a 30-second abort timeout. |
-| `POST /api/polish` | Proofreads text, optionally with recent notes and known owner names as style context. |
-| `POST /api/transcribe` | Transcribes or reads an uploaded audio/image file. Accepts files up to 4 MB and falls back to Cloudflare. |
+## Decisions I made and why
 
-The transcribe route accepts only audio and image MIME types.
+- **Notes stay on the device (IndexedDB, no login).** It keeps the project simple and private. The cost is no sync between devices.
+- **An agent with tools, not one big prompt.** It can see existing tasks, spot duplicates and update tasks, and it can stop to ask me.
+- **Owner and due date only with evidence.** The brief says unclear owners are the hard case, so the agent has to quote the note, and code verifies the quote.
+- **Checks in code, not in the prompt.** When prompt rules failed (see below), I moved the date and owner checks into code.
+- **Review before saving.** Voice and photo transcripts are shown to me first, so a misheard name does not become a wrong owner.
+- **Gemini free tier with a Cloudflare fallback.** The fallback keeps transcription working if Gemini is busy, but its voice quality is weak.
+- **Polish is optional and guarded.** It never runs by itself. If a suggestion changes any number or `[mark]`, it is discarded.
+- **Board with a "Needs an owner" column.** It makes unclear notes visible instead of hiding them. Cards move with buttons, because dragging is unreliable on phones.
+
+## How I used AI
+
+- **To build it:** Claude was my development partner. It wrote most of the code from the design decisions above. GitHub Copilot drafted the first README, which I rewrote. I used AI image generators to make test photos of handwritten notes.
+- **In the product:** Gemini transcribes, proofreads and runs the agent. Cloudflare Workers AI is the fallback.
+- **How I checked its work:** I tested every change on the live app on my phone, read the Agent steps panel (it shows every tool call), ran three sample notes with expected results, asked a friend to try it, and kept a log of 14 mistakes in [`AI_LOG.md`](AI_LOG.md).
+
+## One place the AI got it wrong
+
+The AI told the agent in its prompt to ask me about owners and to use the note's date. In testing, "Sipho: follow up with the sponsor" kept no owner, and re-running the same note gave a different reference date each time (2026-12-22, then 2026-10-14). The Agent steps panel showed the agent never updated the existing task and was choosing its own reference date.
+
+What I did: I stopped trusting the prompt. The code now works out the reference date from the note's heading, and after the agent finishes it lists open tasks with no owner and sends them back once, to either claim the owner with exact evidence or ask me. On the live app Sipho's owner was then filled in. Later the evidence check also caught the agent quoting a phrase from a different note to claim me as an owner.
+
+## Testing
+
+I ran three sets of notes ([`samples/`](samples/), results in [`EXPECTED.md`](samples/EXPECTED.md)):
+
+1. **Clear owners and dates:** passed.
+2. **Messy voice transcript:** 4 of 5 correct. "might be end of month" wrongly became a firm due date.
+3. **No owners or dates:** passed. It asked about each owner and invented nothing.
+
+A friend also tried the live app. He found that a second photo's text is added below the first and is hidden in the small text box unless you scroll inside it. I reproduced it and have not fixed it yet. He also reported that Polish crashed after two photos, but I could not reproduce that: Polish ran normally with two photos in the same note.
+
+## What I would improve
+
+1. **Voice fallback.** Cloudflare transcribed my voice note badly. I would improve it, or warn when it is used for voice.
+2. **Tasks from different notes get merged.** Tasks are matched by title, so a new "update the budget" overwrote the date of an older one. A proper fix would match by meaning and ask me.
+3. **Hedged dates slip through.** "might be end of month" became 2026-12-31. I would reject dates whose evidence contains hedging words in code.
+4. **Heading dates assume the year the note was saved.** "12 Jan" saved in December would be read as the wrong year.
+5. **One reference date per note.** Two photos with different dates share the first one.
+6. **No fallback model for the agent or Polish.** If Gemini's free quota runs out they stop.
+7. **Data stays on one device.** No sync or backup.
+8. **Tests are manual.** I would add automated tests for the date and owner checks.
+9. **Undo is simple.** It restores a task to how it was before that action, so it can overwrite later edits.
+10. **Empty updates show in the Inbox.**
+11. **Style matching is basic.** Polish learns from my last three notes only.
+12. **Public API routes.** They have no authentication or rate limits, so anyone with the link can use my free quota.
+13. **Second photo's text is hidden.** When two photos are added to one note, the second one's text goes under the first inside a small box, with no sign that it was added. Scrolling inside the box shows it, and both texts are saved.
+
+Ideas I did not build: asking questions about past notes (the agent has a search tool but there is no screen for it), a daily plan, and an Android share button.
 
 ## Project structure
 
 ```text
-app/
-  api/
-    agent/route.ts        # Gemini task-agent tools
-    polish/route.ts       # proofreading endpoint
-    transcribe/route.ts   # Gemini/Cloudflare transcription
-  AgentPanel.tsx          # Organise action and task display
-  Organiser.tsx           # capture, tabs, recording, and polish UI
-  Views.tsx               # Today, Board, and Inbox views
-  layout.tsx
-  manifest.ts
-  page.tsx                # browser-only app bootstrap
-lib/
-  agent.ts                # agent loop, evidence checks, date logic
-  db.ts                   # Dexie database and TypeScript types
-samples/                  # three manual test cases
-screenshots/              # interface screenshots
-AI_LOG.md                 # mistakes found during development
-What-I'd-Improve.md       # known limitations and future work
+app/api/agent/route.ts       Gemini task agent
+app/api/polish/route.ts      proofreading
+app/api/transcribe/route.ts  voice and photo transcription
+app/Organiser.tsx            capture, tabs, recording, polish
+app/AgentPanel.tsx           Organise button, questions, agent steps
+app/Views.tsx                Today, Board, Inbox
+lib/agent.ts                 agent loop, evidence checks, date logic
+lib/db.ts                    Dexie database and types
+samples/                     three sample notes and expected results
+AI_LOG.md                    mistakes found while building
 ```
 
-## Manual test cases
-
-Three sample notes and their expected outcomes are included in [`samples/`](samples/):
-
-1. Clear owners and dates
-2. A messy voice transcript
-3. Notes with no owners or dates
-
-Expected behaviour and the recorded test results are documented in [`samples/EXPECTED.md`](samples/EXPECTED.md).
-
-To run the manual tests:
-
-1. Start the app.
-2. Open **Capture**.
-3. Paste a sample from [`samples/`](samples/).
-4. Set the note date described in `EXPECTED.md`.
-5. Save and organise it.
-6. Compare the tasks and questions with the expected result.
-
-## Development notes
-
-- Agent and user actions are recorded separately from task data.
-- Undo restores the task captured before a single agent action; later edits may be overwritten.
-- Tasks are matched by normalised title, so separate notes with the same title can currently be merged.
-- Hedged dates and cross-device data synchronisation are not fully solved.
-- The public AI routes should have authentication or rate limiting before a production deployment.
-
-The full list of known issues and improvement ideas is in [`What-I'd-Improve.md`](What-I'd-Improve.md). Development mistakes and fixes are recorded in [`AI_LOG.md`](AI_LOG.md).
-
-## Scripts
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Next.js development server with webpack. |
-| `npm run build` | Create an optimized production build. |
-| `npm start` | Run the production server. |
+Built with Next.js 16, React 19, TypeScript, Dexie and `@google/genai`, deployed on Vercel.
