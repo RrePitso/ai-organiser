@@ -59,3 +59,13 @@
 - **What went wrong:** During the no-owners sample, the agent asked about a task id that does not exist.
 - **How I noticed:** The Agent steps panel showed ask_user returning "No such task".
 - **Fix:** No change needed. The code checks every id and returns an error, and the agent retried with the correct id. It is a good example of why tool results are validated in code, not trusted.
+
+## 13. Second photo's text was hidden (24/12/2026)
+- **What went wrong:** When a second photo was added, its text went under the first inside a small scrolling box, with no sign that anything had been added.
+- **How I noticed:** A friend said only the first image was read. I reproduced it: both texts were saved, but only the first was visible.
+- **Fix:** Not fixed; listed under what I would improve. Scrolling inside the text box shows everything.
+
+## 14. The agent quoted evidence from a different note (24/12/2026)
+- **What went wrong:** To claim me as the owner of "Check the 3 quotes", the agent quoted "I'm doing this mini project", a phrase from another note.
+- **How I noticed:** The Agent steps showed the update rejected with "Owner rejected".
+- **Fix:** No change needed. The code only accepts evidence found in the current note, so the claim was refused and my answer of "Me" stayed as the owner.
