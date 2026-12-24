@@ -43,7 +43,7 @@
 ## 9. Board layout hid the Inbox tab (22/12/2026)
 - **What went wrong:** The AI's board layout made the page wider than my phone screen, so the Inbox tab was off-screen.
 - **How I noticed:** Testing the Board tab on my phone, where only three of the four tabs were visible.
-- **Fix:** Constrained the page grid width so only the board scrolls sideways.
+- **Fix:** Constrained the page grid width so only the board scrolls sideways. Confirmed on my phone.
 
 ## 10. Tasks from different notes were merged (22/12/2026)
 - **What went wrong:** A new note's "update the budget" overwrote the date of an older task with the same title.
